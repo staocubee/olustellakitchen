@@ -94,7 +94,7 @@ Open <http://localhost:3000>. The admin is at <http://localhost:3000/admin>.
 
    | Variable | Value |
    | --- | --- |
-   | `DIRECT_URL` | the same value as `DATABASE_URL_UNPOOLED` |
+   | `DIRECT_URL` | not needed with Vercel's Neon database — the build uses `DATABASE_URL_UNPOOLED` automatically. Set it only for another database provider. |
    | `AUTH_SECRET` | output of `npx auth secret` |
    | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | the vendor's login |
    | `NEXT_PUBLIC_WHATSAPP_NUMBER` | e.g. `2348031234567` |
