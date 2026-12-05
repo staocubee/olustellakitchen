@@ -103,7 +103,7 @@ Open <http://localhost:3000>. The admin is at <http://localhost:3000/admin>.
    | `CLOUDINARY_URL` | optional — serve photos from Cloudinary instead of the database |
 
 5. Deploy. The `vercel-build` script runs `prisma migrate deploy` and then `next build`, so the tables are created for you.
-6. Seed the production database once, from your computer: put the production `DATABASE_URL` and `DIRECT_URL` (and the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you want) in your local `.env`, run `npm run db:seed`, then change the URLs back if you use a separate development database.
+6. Seed the production database once, from your computer: put the production `DATABASE_URL` and `DIRECT_URL` (and the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you want) in your local `.env`, run `npm run db:seed`, then change the URLs back if you use a separate development database. Do not keep production URLs in a file named `.env.production.local`: Next.js loads that name automatically for local production builds.
 
 7. Sign in at `https://your-domain/admin`, then open **Settings** and replace the placeholders: WhatsApp number, bank details, story, photos.
 

@@ -34,6 +34,7 @@ type OrderForMessage = {
   currency: CurrencyCode;
   subtotal: number;
   deliveryFee: number;
+  deliveryNote?: string | null;
   total: number;
   paymentMethod: PaymentMethodValue;
   items: {
@@ -76,9 +77,9 @@ export function buildOrderMessage(order: OrderForMessage, brandName: string) {
   out.push("");
   out.push(`Subtotal: ${money(order.subtotal)}`);
   if (order.fulfilment === "DELIVERY") {
-    out.push(`Delivery${order.zoneName ? ` (${order.zoneName})` : ""}: ${money(order.deliveryFee)}`);
+    out.push(`Delivery${order.zoneName ? ` (${order.zoneName})` : ""}: ${order.deliveryNote ? `${order.deliveryNote} (please confirm)` : money(order.deliveryFee)}`);
   }
-  out.push(`*TOTAL: ${money(order.total)}*`);
+  out.push(order.deliveryNote ? `*TOTAL before delivery: ${money(order.total)}*` : `*TOTAL: ${money(order.total)}*`);
   out.push("");
   out.push(order.fulfilment === "DELIVERY" ? "*DELIVERY DETAILS*" : "*PICKUP DETAILS*");
   out.push(`Name: ${order.customerName}`);

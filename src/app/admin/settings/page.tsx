@@ -204,7 +204,7 @@ export default async function SettingsPage() {
         </div>
       </AdminForm>
 
-      <Panel title="Delivery areas & fees" description="Customers pick their area at checkout and the fee is added automatically. With no areas, delivery is free." className="mt-6">
+      <Panel title="Delivery areas & fees" description="Customers pick their area at checkout. Enter a fixed fee and it is added to the total automatically. If the fee varies, fill in the text box instead (for example “₦1,500 – ₦3,000” or “Depends on destination”): the customer sees that text, nothing is added at checkout, and you enter the agreed fee on the order afterwards. With no areas, delivery is free." className="mt-6">
         <ul className="space-y-2.5">
           {zones.map((zone) => (
             <li key={zone.id} className="flex flex-wrap items-center gap-2">
@@ -214,6 +214,7 @@ export default async function SettingsPage() {
                   <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{symbol}</span>
                   <Input name="fee" defaultValue={toMajorInput(zone.fee)} inputMode="decimal" aria-label="Delivery fee" className="h-10 pl-7" />
                 </div>
+                <Input name="feeNote" defaultValue={zone.feeNote ?? ""} maxLength={60} placeholder="Or: fee shown as text" aria-label="Fee shown as text" className="h-10 w-52" />
                 <input type="hidden" name="sortOrder" value={zone.sortOrder} />
                 <label className="flex items-center gap-1.5 text-sm font-medium">
                   <input type="checkbox" name="active" defaultChecked={zone.active} className="h-4 w-4 accent-whatsapp" /> Active
@@ -230,6 +231,7 @@ export default async function SettingsPage() {
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{symbol}</span>
             <Input name="fee" inputMode="decimal" placeholder="0" aria-label="Delivery fee" className="h-10 pl-7" />
           </div>
+          <Input name="feeNote" maxLength={60} placeholder="Or: fee shown as text" aria-label="Fee shown as text" className="h-10 w-52" />
           <input type="hidden" name="sortOrder" value={zones.length + 1} />
           <SubmitButton size="sm"><Plus /> Add area</SubmitButton>
         </AdminForm>

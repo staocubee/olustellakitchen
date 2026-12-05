@@ -136,6 +136,8 @@ model DeliveryZone {
   id        String   @id @default(cuid())
   name      String
   fee       Int // minor units
+  // When set, the fee is quoted on WhatsApp instead of being added at checkout; this text is shown to the customer.
+  feeNote   String?
   active    Boolean  @default(true)
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
@@ -298,6 +300,7 @@ model Order {
   currency      Currency
   subtotal      Int
   deliveryFee   Int           @default(0)
+  deliveryNote  String? // set while the delivery fee is still to be confirmed, e.g. "₦1,500 – ₦3,000"
   total         Int
   paymentMethod PaymentMethod
   paymentStatus PaymentStatus @default(UNPAID)

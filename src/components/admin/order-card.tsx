@@ -1,6 +1,6 @@
 import type { Booking, Order, OrderItem } from "@prisma/client";
 import { Bike, CalendarDays, ChefHat, GraduationCap, MapPin, MessageCircle, Paperclip, Store, Users } from "lucide-react";
-import { saveBookingDeposit, setBookingStatus, setOrderPaid, setOrderStatus } from "@/actions/admin";
+import { saveBookingDeposit, setBookingStatus, setOrderDeliveryFee, setOrderPaid, setOrderStatus } from "@/actions/admin";
 import { ActionSelect, ActionSwitch, AdminForm, SubmitButton } from "@/components/admin/controls";
 import { Input } from "@/components/ui/input";
 import {
@@ -108,7 +108,9 @@ export function OrderCard({ order, brand }: { order: Order & { items: OrderItem[
             })}
           </ul>
           <p className="flex justify-between border-t border-charcoal/10 pt-2 text-muted-foreground">
-            <span>Subtotal {money(order.subtotal)} + delivery {money(order.deliveryFee)}</span>
+            <span>
+              Subtotal {money(order.subtotal)} + delivery {order.deliveryNote ? `to confirm (${order.deliveryNote})` : money(order.deliveryFee)}
+            </span>
             <span className="font-semibold text-charcoal">{money(order.total)}</span>
           </p>
           {order.address && (
@@ -121,6 +123,24 @@ export function OrderCard({ order, brand }: { order: Order & { items: OrderItem[
           {order.paymentRef && <p className="text-muted-foreground">Gateway reference: {order.paymentRef}</p>}
         </div>
       </details>
+
+      {order.deliveryNote && order.status !== "CANCELLED" && (
+        <AdminForm
+          action={setOrderDeliveryFee.bind(null, order.id)}
+          success="Delivery fee added to the order"
+          className="mt-3 flex flex-wrap items-end gap-3 rounded-lg border border-saffron/40 bg-saffron-soft/50 px-3 py-2.5"
+        >
+          <p className="min-w-48 flex-1 text-sm leading-snug">
+            <strong className="font-semibold">Delivery fee not set yet.</strong> The customer was told: {order.deliveryNote}. Agree the fee on WhatsApp, then
+            enter it here.
+          </p>
+          <label className="space-y-1">
+            <span className="block text-xs font-semibold text-charcoal/80">Delivery fee ({order.currency})</span>
+            <Input name="fee" inputMode="decimal" required placeholder="e.g. 2000" aria-label={`Delivery fee for ${order.reference}`} className="h-9 w-32 bg-background" />
+          </label>
+          <SubmitButton size="sm">Add to total</SubmitButton>
+        </AdminForm>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2.5">
         <ActionSelect

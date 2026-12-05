@@ -44,13 +44,13 @@ export async function GET(req: Request) {
     const orders = await prisma.order.findMany({ where, orderBy: { createdAt: "asc" }, include: { items: true } });
     header = [
       "Reference", "Placed (Lagos time)", "Status", "Counts as revenue", "Customer", "Phone", "Email", "Delivery or pickup", "Area", "Address",
-      "Wanted date", "Wanted time", "Items", "Currency", "Subtotal", "Delivery fee", "Total", "Payment method", "Payment", "Payment reference", "Notes",
+      "Wanted date", "Wanted time", "Items", "Currency", "Subtotal", "Delivery fee", "Delivery fee to confirm", "Total", "Payment method", "Payment", "Payment reference", "Notes",
     ];
     rows = orders.map((o) => [
       o.reference, lagosStamp(o.createdAt), label(ORDER_STATUS_LABELS, o.status), isEarned(o) ? "Yes" : "No", o.customerName, o.phone, o.email,
       o.fulfilment === "PICKUP" ? "Pickup" : "Delivery", o.zoneName, o.address, o.deliveryDate, o.deliveryTime,
       o.items.map((i) => `${i.quantity} x ${i.name} (${i.variantName})`).join("; "),
-      o.currency, major(o.subtotal), major(o.deliveryFee), major(o.total), label(PAYMENT_METHOD_LABELS, o.paymentMethod),
+      o.currency, major(o.subtotal), major(o.deliveryFee), o.deliveryNote, major(o.total), label(PAYMENT_METHOD_LABELS, o.paymentMethod),
       o.paymentStatus === "PAID" ? "Paid" : "Unpaid", o.paymentRef, o.notes,
     ]);
   } else if (type === "items") {

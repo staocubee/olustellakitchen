@@ -97,6 +97,12 @@ export default async function OrderPage({
 
           {order.paymentMethod === "BANK_TRANSFER" && !paid && (
             <div className="mt-6 space-y-4 border-t border-charcoal/10 pt-6">
+              {order.deliveryNote && (
+                <p className="rounded-lg border border-saffron/40 bg-saffron-soft/50 px-4 py-3 text-sm leading-relaxed">
+                  <strong className="font-semibold">Please wait before paying.</strong> We will confirm your delivery fee ({order.deliveryNote}) on WhatsApp, and the
+                  final amount will show here.
+                </p>
+              )}
               <BankDetails settings={settings} amount={money(order.total)} reference={order.reference} />
               {pub.uploadsEnabled ? (
                 <ReceiptUpload kind="order" id={order.id} hasReceipt={Boolean(order.receiptUrl)} />
@@ -145,11 +151,11 @@ export default async function OrderPage({
           {order.fulfilment === "DELIVERY" && (
             <div className="flex justify-between">
               <dt className="text-muted-foreground">Delivery{order.zoneName ? ` · ${order.zoneName}` : ""}</dt>
-              <dd className="tabular-nums">{order.deliveryFee === 0 ? "Free" : money(order.deliveryFee)}</dd>
+              <dd className="tabular-nums">{order.deliveryNote ?? (order.deliveryFee === 0 ? "Free" : money(order.deliveryFee))}</dd>
             </div>
           )}
           <div className="flex items-baseline justify-between border-t border-charcoal/10 pt-3">
-            <dt className="font-semibold">Total</dt>
+            <dt className="font-semibold">{order.deliveryNote ? "Total before delivery" : "Total"}</dt>
             <dd className="font-serif text-2xl font-medium tabular-nums">{money(order.total)}</dd>
           </div>
         </dl>

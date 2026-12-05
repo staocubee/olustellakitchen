@@ -16,7 +16,7 @@ import { cartSubtotal, useCart } from "@/store/cart";
 import type { PaymentMethodValue } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-type Zone = { id: string; name: string; fee: number };
+type Zone = { id: string; name: string; fee: number; feeNote: string | null };
 type Fulfilment = "DELIVERY" | "PICKUP";
 
 const DETAILS_KEY = "olustella-customer";
@@ -129,7 +129,9 @@ export function CheckoutForm({ zones }: { zones: Zone[] }) {
   const list = hydrated ? items : [];
   const subtotal = cartSubtotal(list);
   const zone = zones.find((z) => z.id === zoneId);
-  const deliveryFee = fulfilment === "DELIVERY" ? (zone?.fee ?? 0) : 0;
+  // An area with a fee note is quoted on WhatsApp, so nothing is added to the total here.
+  const quoted = fulfilment === "DELIVERY" && Boolean(zone?.feeNote);
+  const deliveryFee = fulfilment === "DELIVERY" && !quoted ? (zone?.fee ?? 0) : 0;
   const total = subtotal + deliveryFee;
   const needsZone = fulfilment === "DELIVERY" && zones.length > 0;
 
@@ -231,12 +233,12 @@ export function CheckoutForm({ zones }: { zones: Zone[] }) {
           {fulfilment === "DELIVERY" && (
             <div className="mt-5 grid gap-4">
               {zones.length > 0 && (
-                <Field label="Delivery area" htmlFor="zone" hint="The delivery fee depends on your area.">
+                <Field label="Delivery area" htmlFor="zone" hint={quoted ? "We confirm the exact delivery fee for your address on WhatsApp before you pay." : "The delivery fee depends on your area."}>
                   <Select id="zone" value={zoneId} onChange={(e) => setZoneId(e.target.value)} required>
                     <option value="">Choose your area…</option>
                     {zones.map((z) => (
                       <option key={z.id} value={z.id}>
-                        {z.name} — {z.fee === 0 ? "Free" : money(z.fee)}
+                        {z.name} — {z.feeNote ?? (z.fee === 0 ? "Free" : money(z.fee))}
                       </option>
                     ))}
                   </Select>
@@ -324,13 +326,14 @@ export function CheckoutForm({ zones }: { zones: Zone[] }) {
           <div className="flex justify-between">
             <dt className="text-muted-foreground">{fulfilment === "DELIVERY" ? `Delivery${zone ? ` · ${zone.name}` : ""}` : "Pickup"}</dt>
             <dd className="font-medium tabular-nums">
-              {fulfilment === "PICKUP" ? "Free" : needsZone && !zone ? "Choose area" : deliveryFee === 0 ? "Free" : money(deliveryFee)}
+              {fulfilment === "PICKUP" ? "Free" : needsZone && !zone ? "Choose area" : quoted ? zone?.feeNote : deliveryFee === 0 ? "Free" : money(deliveryFee)}
             </dd>
           </div>
           <div className="flex items-baseline justify-between border-t border-charcoal/10 pt-3">
-            <dt className="font-semibold">Total</dt>
+            <dt className="font-semibold">{quoted ? "Total before delivery" : "Total"}</dt>
             <dd className="font-serif text-3xl font-medium tabular-nums">{money(total)}</dd>
           </div>
+          {quoted && <p className="text-xs leading-relaxed text-muted-foreground">The delivery fee is added once we confirm it with you on WhatsApp.</p>}
         </dl>
         <Button
           type="submit"

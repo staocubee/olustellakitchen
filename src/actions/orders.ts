@@ -81,6 +81,7 @@ export async function createOrder(input: CreateOrderInput): Promise<ActionResult
     // Delivery zone
     let deliveryFee = 0;
     let zoneName: string | null = null;
+    let deliveryNote: string | null = null;
     if (data.fulfilment === "DELIVERY") {
       if (!data.address || data.address.length < 5) {
         return { ok: false, error: "Enter your delivery address." };
@@ -89,7 +90,9 @@ export async function createOrder(input: CreateOrderInput): Promise<ActionResult
       if (zones.length > 0) {
         const zone = zones.find((z) => z.id === data.zoneId);
         if (!zone) return { ok: false, error: "Choose your delivery area." };
-        deliveryFee = zone.fee;
+        // A quoted area adds nothing now; the vendor sets the fee on the order afterwards.
+        deliveryNote = zone.feeNote?.trim() || null;
+        deliveryFee = deliveryNote ? 0 : zone.fee;
         zoneName = zone.name;
       }
     }
@@ -157,6 +160,7 @@ export async function createOrder(input: CreateOrderInput): Promise<ActionResult
           currency: settings.currency,
           subtotal,
           deliveryFee,
+          deliveryNote,
           total,
           paymentMethod: data.paymentMethod,
           items: { create: lines },

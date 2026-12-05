@@ -8,7 +8,7 @@ export default async function CheckoutPage() {
   const zones = await prisma.deliveryZone.findMany({
     where: { active: true },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, fee: true },
+    select: { id: true, name: true, fee: true, feeNote: true },
   });
 
   return (

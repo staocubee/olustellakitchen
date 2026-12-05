@@ -279,6 +279,16 @@ export async function setOrderStatus(id: string, status: string) {
   });
 }
 
+/** Sets the delivery fee on an order whose fee was "confirmed on WhatsApp", and updates the total. */
+export async function setOrderDeliveryFee(id: string, fd: FormData) {
+  return run(async () => {
+    const fee = price(fd.get("fee"), "the delivery fee");
+    const order = await prisma.order.findUniqueOrThrow({ where: { id }, select: { subtotal: true, fulfilment: true } });
+    if (order.fulfilment !== "DELIVERY") throw new UserError("This order is for pickup.");
+    await prisma.order.update({ where: { id }, data: { deliveryFee: fee, deliveryNote: null, total: order.subtotal + fee } });
+  });
+}
+
 export async function setOrderPaid(id: string, paid: boolean) {
   return run(async () => {
     const order = await prisma.order.findUniqueOrThrow({ where: { id }, select: { status: true } });
@@ -378,6 +388,7 @@ export async function saveZone(id: string | null, fd: FormData) {
     const data = {
       name: required(fd, "name", "Area name", 80),
       fee: price(fd.get("fee") || "0", "the delivery fee"),
+      feeNote: nullable(fd, "feeNote", 60),
       sortOrder: int(fd, "sortOrder"),
       active: id ? checked(fd, "active") : true,
     };

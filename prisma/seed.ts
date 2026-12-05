@@ -416,9 +416,9 @@ async function main() {
     tiktok: "@olustellakitchen",
     pickupAddress: "Our kitchen in Abeokuta — exact address sent on WhatsApp",
     orderNotice: "Party trays and pre-order dishes need 24 hours' notice.",
-    bankName: "Your Bank",
-    bankAccountName: "Olustella's Kitchen",
-    bankAccountNumber: "0000000000",
+    bankName: "Zenith Bank",
+    bankAccountName: "Olustella Kitchen",
+    bankAccountNumber: "1312711408",
     bookingDepositNote:
       "A 50% deposit secures your date once we have confirmed availability. Please wait for our confirmation on WhatsApp before paying.",
   };
@@ -434,8 +434,8 @@ async function main() {
   if ((await prisma.deliveryZone.count()) === 0) {
     await prisma.deliveryZone.createMany({
       data: [
-        { name: "Abeokuta", fee: n(1500), sortOrder: 1 },
-        { name: "Nationwide (outside Abeokuta)", fee: n(5000), sortOrder: 2 },
+        { name: "Abeokuta", fee: 0, feeNote: "₦1,500 – ₦3,000", sortOrder: 1 },
+        { name: "Outside Abeokuta (nationwide)", fee: 0, feeNote: "Depends on destination", sortOrder: 2 },
       ],
     });
     console.log("✓ Delivery zones");
