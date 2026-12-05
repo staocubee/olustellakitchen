@@ -1,0 +1,369 @@
+// Olustella Kitchen — data model
+// All money values are stored as integers in MINOR units (kobo / cents / pence).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Non-pooled connection used by `prisma migrate`. With Neon / Vercel Postgres
+  // set this to the "unpooled" URL. For a plain local Postgres use the same value as DATABASE_URL.
+  directUrl = env("DIRECT_URL")
+}
+
+// ───────────────────────── Auth ─────────────────────────
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  role         Role     @default(ADMIN)
+  // Bumped whenever the password changes, which signs out every existing session.
+  sessionVersion Int    @default(0)
+  resetTokens  PasswordResetToken[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique // sha256 of the emailed token; the token itself is never stored
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// Photos uploaded through the site when no Cloudinary account is connected.
+// Images are shrunk in the browser first, so rows stay small.
+model MediaFile {
+  id        String   @id @default(cuid())
+  purpose   String // "media" (public site photos) | "receipt" (payment proof, staff only)
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────── Site settings (singleton) ─────────────────────────
+
+enum Currency {
+  NGN
+  USD
+  GBP
+}
+
+enum OnlineProvider {
+  PAYSTACK
+  FLUTTERWAVE
+  STRIPE
+}
+
+model SiteSettings {
+  id String @id @default("site")
+
+  // Brand
+  brandName String @default("Olustella Kitchen")
+  tagline   String @default("Home-style Nigerian cooking, made with care")
+
+  // Hero
+  heroEyebrow     String  @default("Freshly cooked · Made to order")
+  heroHeadline    String  @default("Food that tastes like someone who loves you made it.")
+  heroSubheadline String  @default("Party jollof, rich soups, small chops and pastries — cooked fresh to order, delivered warm to your door.")
+  heroImage       String?
+  heroDishId      String?
+
+  // About
+  chefName     String   @default("Chef Stella")
+  chefTitle    String   @default("Founder & Head Chef")
+  chefImage    String?
+  aboutTitle   String   @default("From my kitchen to your table")
+  aboutBody    String   @default("")
+  philosophy   String   @default("")
+  badges       String[] @default([])
+
+  // Contact
+  whatsappNumber String  @default("2348000000000")
+  countryCode    String  @default("234")
+  phone          String?
+  email          String?
+  address        String?
+  openingHours   String?
+
+  // Social
+  instagram String?
+  facebook  String?
+  tiktok    String?
+  twitter   String?
+
+  // Money
+  currency Currency @default(NGN)
+
+  // Fulfilment
+  deliveryEnabled Boolean @default(true)
+  pickupEnabled   Boolean @default(true)
+  pickupAddress   String?
+  orderNotice     String?
+
+  // Payments
+  bankTransferEnabled  Boolean        @default(true)
+  payOnDeliveryEnabled Boolean        @default(true)
+  onlinePaymentEnabled Boolean        @default(false)
+  onlineProvider       OnlineProvider @default(PAYSTACK)
+  bankName             String?
+  bankAccountName      String?
+  bankAccountNumber    String?
+  bookingDepositNote   String?
+
+  // Alerts: comma-separated addresses emailed on every new order / booking
+  notifyEmails String?
+
+  updatedAt DateTime @updatedAt
+}
+
+model DeliveryZone {
+  id        String   @id @default(cuid())
+  name      String
+  fee       Int // minor units
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────── Menu ─────────────────────────
+
+enum DishStatus {
+  AVAILABLE
+  PREORDER
+  SOLD_OUT
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  dishes    Dish[]
+  createdAt DateTime @default(now())
+}
+
+model Dish {
+  id           String        @id @default(cuid())
+  name         String
+  slug         String        @unique
+  description  String        @default("")
+  image        String?
+  leadTime     String? // e.g. "45 mins", "24 hrs notice"
+  dietaryTags  String[]      @default([])
+  status       DishStatus    @default(AVAILABLE)
+  featured     Boolean       @default(false)
+  dailySpecial Boolean       @default(false)
+  active       Boolean       @default(true)
+  sortOrder    Int           @default(0)
+  category     Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  categoryId   String
+  variants     DishVariant[]
+  addOns       DishAddOn[]
+  orderItems   OrderItem[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([categoryId])
+}
+
+model DishVariant {
+  id        String @id @default(cuid())
+  name      String // "Single Plate", "2L Bowl", "Party Tray"
+  price     Int // minor units
+  sortOrder Int    @default(0)
+  dish      Dish   @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  dishId    String
+
+  @@index([dishId])
+}
+
+model DishAddOn {
+  id        String @id @default(cuid())
+  name      String
+  price     Int // minor units
+  sortOrder Int    @default(0)
+  dish      Dish   @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  dishId    String
+
+  @@index([dishId])
+}
+
+// ───────────────────────── Content ─────────────────────────
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  role      String?
+  quote     String
+  rating    Int      @default(5)
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model GalleryImage {
+  id        String   @id @default(cuid())
+  url       String
+  caption   String?
+  tag       String? // "Events", "Dishes", "Training"
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────── Services ─────────────────────────
+
+enum ServiceType {
+  TRAINING
+  CATERING
+}
+
+model ServicePackage {
+  id          String      @id @default(cuid())
+  type        ServiceType
+  title       String
+  slug        String      @unique
+  summary     String      @default("")
+  description String      @default("")
+  image       String?
+  price       Int? // minor units; null = "on request"
+  priceNote   String? // "per person", "from", "per week"
+  duration    String?
+  skillLevel  String?
+  format      String? // "In person", "Online", "At your venue"
+  items       String[]    @default([]) // curriculum (training) or inclusions (catering)
+  cohortDates DateTime[]  @default([])
+  active      Boolean     @default(true)
+  sortOrder   Int         @default(0)
+  bookings    Booking[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+// ───────────────────────── Orders ─────────────────────────
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  COMPLETED
+  CANCELLED
+}
+
+enum Fulfilment {
+  DELIVERY
+  PICKUP
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  PAY_ON_DELIVERY
+  ONLINE
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+}
+
+model Order {
+  id            String        @id @default(cuid())
+  reference     String        @unique // ORD-2026-8492
+  status        OrderStatus   @default(PENDING)
+  fulfilment    Fulfilment
+  customerName  String
+  phone         String
+  email         String?
+  address       String?
+  zoneName      String?
+  deliveryDate  String? // YYYY-MM-DD as the customer picked it
+  deliveryTime  String? // HH:mm
+  notes         String?
+  currency      Currency
+  subtotal      Int
+  deliveryFee   Int           @default(0)
+  total         Int
+  paymentMethod PaymentMethod
+  paymentStatus PaymentStatus @default(UNPAID)
+  paymentRef    String? // gateway transaction reference
+  receiptUrl    String?
+  items         OrderItem[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId     String
+  dish        Dish?   @relation(fields: [dishId], references: [id], onDelete: SetNull)
+  dishId      String?
+  name        String
+  variantName String
+  unitPrice   Int // variant + add-ons, minor units
+  quantity    Int
+  addOns      Json    @default("[]") // [{ name, price }]
+  note        String?
+  lineTotal   Int
+
+  @@index([orderId])
+}
+
+// ───────────────────────── Bookings ─────────────────────────
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model Booking {
+  id            String          @id @default(cuid())
+  reference     String          @unique // BKG-2026-3041
+  type          ServiceType
+  status        BookingStatus   @default(PENDING)
+  package       ServicePackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  packageId     String?
+  packageTitle  String?
+  serviceKind   String? // "Event Catering", "Private Chef", "Weekly Meal Prep"
+  eventType     String? // "Wedding", "Birthday", "Corporate"
+  customerName  String
+  phone         String
+  email         String?
+  eventDate     DateTime? // stored at 12:00 UTC of the chosen day
+  guestCount    Int?
+  location      String?
+  cuisine       String?
+  budget        Int? // minor units
+  message       String?
+  currency      Currency
+  depositAmount Int?
+  depositPaid   Boolean         @default(false)
+  receiptUrl    String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}

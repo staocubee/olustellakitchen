@@ -1,0 +1,114 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* warm cream / charcoal / saffron / terracotta */
+    --background: 40 55% 96%;
+    --foreground: 30 12% 10%;
+    --card: 40 60% 98%;
+    --card-foreground: 30 12% 10%;
+    --primary: 30 12% 10%;
+    --primary-foreground: 40 55% 96%;
+    --secondary: 38 43% 90%;
+    --secondary-foreground: 30 12% 10%;
+    --muted: 38 35% 91%;
+    --muted-foreground: 30 8% 38%;
+    --accent: 40 78% 50%;
+    --accent-foreground: 30 12% 10%;
+    --destructive: 4 70% 44%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 35 25% 84%;
+    --input: 35 22% 78%;
+    --ring: 15 61% 45%;
+    --radius: 0.75rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-serif tracking-tight;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: #e2a01f55;
+  }
+
+  /* iOS zooms into inputs smaller than 16px — keep form controls at 16px on phones. */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+}
+
+@layer components {
+  .eyebrow {
+    @apply text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-terracotta;
+  }
+
+  .section {
+    @apply py-16 md:py-24;
+  }
+
+  .display {
+    @apply font-serif text-4xl font-medium leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl;
+  }
+
+  .field {
+    @apply flex h-11 w-full rounded-md border border-input bg-white/70 px-3 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground/70 focus-visible:border-terracotta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .grain {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: 4px 4px;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .pb-safe {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
