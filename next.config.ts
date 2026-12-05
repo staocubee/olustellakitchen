@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+// Olustella's Kitchen — deployed on Vercel from the main branch.
 
 const nextConfig: NextConfig = {
   images: {
