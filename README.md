@@ -1,4 +1,4 @@
-# Olustella's Kitchen
+# Olustella's Kitchen by Complanet Technologies
 
 A CMS-powered website for a food vendor: online menu and ordering, WhatsApp checkout, culinary-training and catering bookings, and an admin dashboard the vendor runs from her phone.
 
