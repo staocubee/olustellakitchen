@@ -423,7 +423,11 @@ async function main() {
       "A 50% deposit secures your date once we have confirmed availability. Please wait for our confirmation on WhatsApp before paying.",
   };
   // Existing settings are left alone so re-seeding never overwrites the vendor's edits.
-  await prisma.siteSettings.upsert({ where: { id: "site" }, update: {}, create: { id: "site", ...settings } });
+  // The one exception: the site creates a bare settings row by itself the first time a
+  // page is opened. If that row has clearly never been filled in, load the content into it.
+  const current = await prisma.siteSettings.findUnique({ where: { id: "site" } });
+  const untouched = Boolean(current) && !current?.phone && !current?.address && !current?.heroImage && !current?.chefImage && !current?.bankAccountNumber;
+  await prisma.siteSettings.upsert({ where: { id: "site" }, update: untouched ? settings : {}, create: { id: "site", ...settings } });
   console.log("✓ Site settings");
 
   // ── Delivery zones ──────────────────────────────────────────
